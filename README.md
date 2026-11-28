@@ -240,7 +240,7 @@ stripe listen --forward-to localhost:3000/api/v1/stripe/webhook
 ```
 
 ## Roadmap
-
+* Testing CI/CD integration workflow.
 * [ ] In-app notifications for booking and account activity
 * [ ] Email notifications for booking confirmations and payments
 * [ ] Complete client-side checkout experience
