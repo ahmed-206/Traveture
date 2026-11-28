@@ -121,7 +121,7 @@ const makeWebhookEvent = (type, object, id = null) => ({
 });
 
 /**
- * Returns a fake Stripe client whose methods are vitest spies.
+  Returns a fake Stripe client whose methods are vitest spies.
  */
 const buildMockStripe = (overrides = {}) => ({
   checkout: {

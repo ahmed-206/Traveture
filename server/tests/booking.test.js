@@ -5,6 +5,7 @@ import app from '../app.js';
 import User from '../models/userModel.js';
 import Tour from '../models/tourModel.js';
 import Booking from '../models/bookingModel.js';
+import Availability from '../models/availabilityModel.js';
 
 const createAdminAndGetCookies = async (credentials) => {
   const admin = await User.create({
@@ -247,6 +248,119 @@ describe('Booking Integration Tests', () => {
       });
 
       expect(res.statusCode).toBe(201);
+    });
+
+    it('should prevent overbooking when 2 concurrent requests compete for the last 2 available seats', async () => {
+      await createBookingViaAPI(userCookies, {
+        tourId: tour._id,
+        guests: 8,
+        startDate: futureDate,
+      });
+
+      const [otherUser1, otherUser2] = await Promise.all([
+        signupAndGetCookies({
+          name: 'Concurrent User A',
+          email: `concurrent_a_${Date.now()}@test.com`,
+          password: 'test1234',
+          passwordConfirm: 'test1234',
+        }),
+        signupAndGetCookies({
+          name: 'Concurrent User B',
+          email: `concurrent_b_${Date.now()}@test.com`,
+          password: 'test1234',
+          passwordConfirm: 'test1234',
+        }),
+      ]);
+
+      const [res1, res2] = await Promise.all([
+        createBookingViaAPI(otherUser1, {
+          tourId: tour._id,
+          guests: 2,
+          startDate: futureDate,
+        }),
+        createBookingViaAPI(otherUser2, {
+          tourId: tour._id,
+          guests: 2,
+          startDate: futureDate,
+        }),
+      ]);
+
+      const statuses = [res1.statusCode, res2.statusCode].sort();
+      expect(statuses).toEqual([201, 400]);
+
+      const slot = await Availability.findOne({
+        tour: tour._id,
+        startDate: futureDate,
+      });
+      expect(slot.bookedGuests).toBe(10);
+    });
+
+    it('should prevent overbooking when 20 concurrent requests compete for the last 2 available seats', async () => {
+      // 1. Initial booking takes 8 of 10 seats, leaving exactly 2 remaining seats
+      const initialBookingRes = await createBookingViaAPI(userCookies, {
+        tourId: tour._id,
+        guests: 8,
+        startDate: futureDate,
+      });
+      expect(initialBookingRes.statusCode).toBe(201);
+
+      // 2. Prepare 20 distinct users to submit requests concurrently
+      const usersCookies = await Promise.all(
+        Array.from({ length: 20 }, (_, i) =>
+          signupAndGetCookies({
+            name: `Concurrent User ${i + 1}`,
+            email: `concurrent_${i + 1}_${Date.now()}@test.com`,
+            password: 'test1234',
+            passwordConfirm: 'test1234',
+          }),
+        ),
+      );
+
+      // 3. Concurrently submit 20 requests for the last 2 available seats
+      const responses = await Promise.all(
+        usersCookies.map((cookies) =>
+          createBookingViaAPI(cookies, {
+            tourId: tour._id,
+            guests: 2,
+            startDate: futureDate,
+          }),
+        ),
+      );
+
+      // 4. Exactly one request must succeed (201) and all other 19 must fail (400)
+      const successful = responses.filter((res) => res.statusCode === 201);
+      const failed = responses.filter((res) => res.statusCode === 400);
+
+      expect(successful).toHaveLength(1);
+      expect(failed).toHaveLength(19);
+
+      expect(successful[0].body.status).toBe('success');
+      expect(successful[0].body.data.guests).toBe(2);
+
+      failed.forEach((res) => {
+        expect(res.body.status).toBe('fail');
+        expect(res.body.message).toMatch(/spot.*available/i);
+      });
+
+      // 5. Availability slot must have exactly 10 booked guests (no overbooking)
+      const slot = await Availability.findOne({
+        tour: tour._id,
+        startDate: futureDate,
+      });
+      expect(slot.bookedGuests).toBe(10);
+
+      // 6. Only 2 bookings exist in DB (initial 8 + winning 2) totaling 10 guests
+      const bookings = await Booking.find({
+        tour: tour._id,
+        startDate: futureDate,
+      });
+      expect(bookings).toHaveLength(2);
+
+      const totalBookedGuests = bookings.reduce(
+        (sum, booking) => sum + booking.guests,
+        0,
+      );
+      expect(totalBookedGuests).toBe(10);
     });
 
     it('should free capacity when a booking is cancelled', async () => {

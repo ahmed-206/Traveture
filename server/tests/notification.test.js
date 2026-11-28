@@ -24,9 +24,7 @@ import { emitEvent } from '../services/outboxService.js';
 import { processOutboxBatch, OUTBOX_CONFIG } from '../services/outboxWorker.js';
 import { runInTransaction } from '../utils/transaction.js';
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 const signupAndGetCookies = async (credentials) => {
   const res = await request(app).post('/api/v1/users/signup').send(credentials);
@@ -100,9 +98,7 @@ const buildRawEvent = (type, payloadOverrides = {}) => {
   };
 };
 
-// ---------------------------------------------------------------------------
 // Test suite
-// ---------------------------------------------------------------------------
 
 describe('Notification System & Outbox Integration Tests', () => {
   let userCookies;
@@ -114,9 +110,8 @@ describe('Notification System & Outbox Integration Tests', () => {
     tour = await Tour.create(tourData);
   });
 
-  // =========================================================================
+  
   // Notification API
-  // =========================================================================
 
   describe('GET /api/v1/notifications/my-notifications', () => {
     it('should return 401 when not authenticated', async () => {
@@ -252,9 +247,8 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
   // PATCH /my-notifications/:id/read
-  // =========================================================================
+  
 
   describe('PATCH /api/v1/notifications/my-notifications/:id/read', () => {
     let notifId;
@@ -316,9 +310,8 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
   // PATCH /my-notifications/read-all
-  // =========================================================================
+  
 
   describe('PATCH /api/v1/notifications/my-notifications/read-all', () => {
     it('should mark all unread notifications as read', async () => {
@@ -401,9 +394,9 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
+  
   // notificationService.createNotificationFromEvent
-  // =========================================================================
+  
 
   describe('createNotificationFromEvent (notification service)', () => {
     it('should create a BOOKING_CONFIRMED notification with correct title and message', async () => {
@@ -527,9 +520,9 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
+
   // outboxService.emitEvent
-  // =========================================================================
+ 
 
   describe('emitEvent (outbox service)', () => {
     it('should insert a new OutboxEvent inside a transaction', async () => {
@@ -613,9 +606,9 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
+ 
   // processOutboxBatch (outbox worker)
-  // =========================================================================
+
 
   describe('processOutboxBatch (outbox worker)', () => {
     it('should return { completed:0, retried:0, dead:0 } when the queue is empty', async () => {
@@ -768,9 +761,9 @@ describe('Notification System & Outbox Integration Tests', () => {
     });
   });
 
-  // =========================================================================
+
   // End-to-end: booking transition → outbox event → notification
-  // =========================================================================
+  
 
   describe('End-to-end: booking transition emits outbox events processed into notifications', () => {
     let bookingId;

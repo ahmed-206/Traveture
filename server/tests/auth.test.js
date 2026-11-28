@@ -65,12 +65,12 @@ describe('Authentication Integration Tests', () => {
       );
     });
     it('Should fail to login with wrong password', async () => {
-      const response = await request(app).post('/api/v1/auth/login').send({
+      const response = await request(app).post('/api/v1/users/login').send({
         email: userData.email,
         password: 'testwrong',
       });
 
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(401);
       expect(response.body.status).not.toBe('success');
     });
   });
