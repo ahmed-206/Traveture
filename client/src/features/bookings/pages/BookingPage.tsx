@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { FaRegCalendarAlt, FaUsers } from "react-icons/fa";
 import { useTour } from "../../tours/hooks/useTour";
@@ -23,26 +23,23 @@ export const BookingPage = () => {
   [tour?.startDates],
 );
 
-  // Auto-select the first available date
-  useEffect(() => {
-    if (availableDates.length > 0 && !date) {
-      setDate(availableDates[0]);
-    }
-  }, [availableDates, date]);
+const selectedDate = availableDates.includes(date)
+  ? date
+  : (availableDates[0] ?? "");
 
   const handleCheckout = useCallback(() => {
-    if (!tourId || !date || isCooldown || checkoutMutation.isPending) return;
+    if (!tourId || !selectedDate || isCooldown || checkoutMutation.isPending) return;
 
     checkoutMutation.mutate(
-      { tourId, guests, startDate: date },
+      { tourId, guests, startDate: selectedDate },
       {
         onSettled: startCooldown,
       },
     );
-  }, [tourId, date, guests, isCooldown, startCooldown, checkoutMutation]);
+  }, [tourId, selectedDate, guests, isCooldown, startCooldown, checkoutMutation]);
 
   const isButtonDisabled =
-    checkoutMutation.isPending || isCooldown || !date || !tourId;
+    checkoutMutation.isPending || isCooldown || !selectedDate || !tourId;
 
   const buttonText = checkoutMutation.isPending
     ? "Processing..."
@@ -75,7 +72,7 @@ export const BookingPage = () => {
               <div className="relative flex items-center">
                 <FaRegCalendarAlt className="absolute left-3 text-primary text-lg pointer-events-none" />
                 <select
-                  value={date}
+                  value={selectedDate}
                   onChange={(e) => setDate(e.target.value)}
                   className="w-full pl-10 pr-3 py-2.5 border border-border rounded-xl text-body font-medium focus:outline-none focus:border-sky-500 transition-colors appearance-none bg-white cursor-pointer"
                 >

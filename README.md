@@ -1,5 +1,6 @@
 # Traveture
 
+[![CI](https://github.com/ahmed-206/Traveture/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ahmed-206/Traveture/actions/workflows/ci.yml)
 A full-stack tour discovery and booking platform built with React, TypeScript, Node.js, Express, and MongoDB. Users can explore tours, manage their accounts, save favourites, submit reviews, and make bookings.
 
 **[Live Demo](https://traveture.vercel.app)**
@@ -150,6 +151,36 @@ Implemented automated tests using Vitest and Supertest to verify backend behavio
 
 *The test coverage described above should reflect the test cases implemented in the repository.*
 
+## CI/CD
+
+Implemented an automated CI/CD workflow using GitHub Actions and Vercel to validate code changes and ensure reliable deployments.
+
+### Continuous Integration (GitHub Actions)
+
+The CI pipeline runs automatically on pushes and pull requests targeting the `main` branch.
+
+**Backend Checks:**
+- Install dependencies using `npm ci`.
+- Run automated backend tests using Vitest and Supertest.
+
+**Frontend Checks:**
+- Install dependencies using `npm ci`.
+- Run ESLint to detect code quality issues.
+- Build the frontend using TypeScript and Vite to catch compilation errors.
+
+### Deployment Workflow (Vercel)
+
+- Automatically generates Preview Deployments for pull requests.
+- Runs required GitHub Actions checks before allowing changes to be merged.
+- Uses Vercel Deployment Checks to validate CI status before production deployment.
+
+### Branch Protection
+
+Configured GitHub Rulesets to protect the `main` branch by requiring:
+- Pull requests before merging.
+- Successful backend and frontend checks.
+- No force pushes or branch deletion.
+
 ## Getting Started
 
 ### Prerequisites
@@ -239,9 +270,4 @@ npm run test:run
 stripe listen --forward-to localhost:3000/api/v1/stripe/webhook
 ```
 
-## Roadmap
-* Testing CI/CD integration.
-* [ ] In-app notifications for booking and account activity
-* [ ] Email notifications for booking confirmations and payments
-* [ ] Complete client-side checkout experience
-* [ ] Enhanced booking history and analytics
+
