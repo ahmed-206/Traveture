@@ -1,0 +1,73 @@
+name: CI
+
+on:
+    push:
+        branches: [main, "ci/**"]
+
+    pull_request:
+        branches: [main]
+
+permissions:
+    contents: read
+
+jobs:
+    backend:
+        name: Backend Tests
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: server
+        
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: v25.2.1
+                cache: npm
+                cache-dependency-path: server/package-lock.json
+            
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Run tests
+              run: npm run test:run
+              env:
+                DATABASE_TEST: ${{ secrets.DATABASE_TEST }}
+                DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+                JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+                JWT_ACCESS_EXPIRES_IN: ${{ secrets.JWT_ACCESS_EXPIRES_IN }}
+
+                JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+                JWT_REFRESH_EXPIRES_IN: ${{ secrets.JWT_REFRESH_EXPIRES_IN }}
+    
+    frontend:
+        name: Frontend checks
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: client
+        
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+            
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 25.2.1
+                cache: npm
+                cache-dependency-path: client/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+            
+            - name: Run ESLint
+              run: npm run lint
+
+            - name: Build frontend
+              run: npm run build
