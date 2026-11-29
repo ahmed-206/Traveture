@@ -14,7 +14,7 @@ Try the application without creating an account:
 | Admin | `admin@traveture.io` | `test1234` |
 | User  | `loulou@example.com` | `test1234` |
 
-*These are demo credentials intended for application evaluation..*
+*These are demo credentials intended for application evaluation.*
 
 ## Tech Stack
 

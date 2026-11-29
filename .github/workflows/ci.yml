@@ -37,9 +37,6 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
-              
-            - name: Simulate long-running job
-              run: sleep 90
 
             - name: Run tests
               run: npm run test:run
