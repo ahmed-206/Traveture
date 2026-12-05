@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { menuConfig } from "../constant/menuConfig";
 import type { MenuItem } from "../constant/menuConfig";
 import { useMe } from "../features/auth/hooks/useMe";
 import { FaArrowLeft } from "react-icons/fa";
+import { LoaderSpinner } from "../components/ui/LoaderSpinner";
 
 const linkBase =
   "flex items-center gap-3.5 px-4 py-3 mx-3 my-1 font-medium text-sm rounded-xl transition-all duration-200 shrink-0";
@@ -73,7 +75,9 @@ export const DashboardLayout = () => {
       </aside>
 
       <main className="flex-1 min-w-0 p-6 sm:p-10 lg:p-12 bg-white">
-        <Outlet />
+        <Suspense fallback={<LoaderSpinner />}>
+          <Outlet />
+        </Suspense>
       </main>
       
     </div>

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   Navigate,
   Outlet,
@@ -5,27 +6,67 @@ import {
   createBrowserRouter,
 } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
-import DashboardLayout from "../layouts/DashboardLayout";
 import Home from "../pages/HomePage";
-import ToursDetails from "../features/tours/pages/TourDetails";
-import { LoginPage } from "../features/auth/pages/Login";
-import NotFound from "../pages/NotFound";
-import { SignupPage } from "../features/auth/pages/Signup";
 import ProtectRoute from "../components/auth/ProtectedRoute";
 import RoleRoute from "../components/auth/RoleRoute";
-import ProfileSettingsPage from "../features/profile/pages/ProfileSettingsPage";
-import AllTours from "../features/tours/pages/AllTours";
-import ForgotPassword from "../features/auth/pages/ForgotPassword";
-import ResetPassword from "../features/auth/pages/ResetPassword";
-import { Favorites } from "../features/favorites/pages/FavoritesPage";
-import { BookingPage } from "../features/bookings/pages/BookingPage";
-import { BookingSuccessPage } from "../features/bookings/pages/BookingSuccessPage";
-import AdminDashboard from "../features/admin/pages/AdminDashboard";
-import AdminToursList from "../features/admin/pages/AdminToursList";
-import AdminTourForm from "../features/admin/pages/AdminTourForm";
-import AdminBookingsList from "../features/admin/pages/AdminBookingsList";
-import MyBookingsPage from "../features/bookings/pages/MyBookingsPage";
-import NotificationsPage from "../features/notifications/pages/NotificationsPage";
+import { LoaderSpinner } from "../components/ui/LoaderSpinner";
+
+const DashboardLayout = lazy(() => import("../layouts/DashboardLayout"));
+const AllTours = lazy(() => import("../features/tours/pages/AllTours"));
+const ToursDetails = lazy(() => import("../features/tours/pages/TourDetails"));
+const ProfileSettingsPage = lazy(
+  () => import("../features/profile/pages/ProfileSettingsPage"),
+);
+const Favorites = lazy(() =>
+  import("../features/favorites/pages/FavoritesPage").then((m) => ({
+    default: m.Favorites,
+  })),
+);
+const MyBookingsPage = lazy(
+  () => import("../features/bookings/pages/MyBookingsPage"),
+);
+const NotificationsPage = lazy(
+  () => import("../features/notifications/pages/NotificationsPage"),
+);
+const AdminDashboard = lazy(
+  () => import("../features/admin/pages/AdminDashboard"),
+);
+const AdminToursList = lazy(
+  () => import("../features/admin/pages/AdminToursList"),
+);
+const AdminTourForm = lazy(
+  () => import("../features/admin/pages/AdminTourForm"),
+);
+const AdminBookingsList = lazy(
+  () => import("../features/admin/pages/AdminBookingsList"),
+);
+const BookingPage = lazy(() =>
+  import("../features/bookings/pages/BookingPage").then((m) => ({
+    default: m.BookingPage,
+  })),
+);
+const BookingSuccessPage = lazy(() =>
+  import("../features/bookings/pages/BookingSuccessPage").then((m) => ({
+    default: m.BookingSuccessPage,
+  })),
+);
+const LoginPage = lazy(() =>
+  import("../features/auth/pages/Login").then((m) => ({
+    default: m.LoginPage,
+  })),
+);
+const SignupPage = lazy(() =>
+  import("../features/auth/pages/Signup").then((m) => ({
+    default: m.SignupPage,
+  })),
+);
+const ForgotPassword = lazy(
+  () => import("../features/auth/pages/ForgotPassword"),
+);
+const ResetPassword = lazy(
+  () => import("../features/auth/pages/ResetPassword"),
+);
+const NotFound = lazy(() => import("../pages/NotFound"));
 
 const router = createBrowserRouter([
   // Public site
@@ -112,7 +153,11 @@ const router = createBrowserRouter([
 ]);
 
 const AppRouter = () => {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<LoaderSpinner />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 };
 
 export default AppRouter;

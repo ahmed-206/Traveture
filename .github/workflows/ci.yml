@@ -2,18 +2,26 @@ name: CI
 
 on:
     push:
-        branches: [main, "ci/**"]
+        branches: [main, "ci/**", "test/**"]
 
     pull_request:
         branches: [main]
 
 permissions:
     contents: read
+    pull-requests: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
 
 jobs:
+
+    
     backend:
         name: Backend Tests
         runs-on: ubuntu-latest
+        timeout-minutes: 10
 
         defaults:
             run:
@@ -33,6 +41,8 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+                
+
             - name: Run tests
               run: npm run test:run
               env:
@@ -47,6 +57,9 @@ jobs:
     frontend:
         name: Frontend checks
         runs-on: ubuntu-latest
+        timeout-minutes: 5
+
+        
 
         defaults:
             run:
