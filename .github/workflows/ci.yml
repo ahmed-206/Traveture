@@ -1,86 +1,116 @@
 name: CI
 
 on:
-    push:
-        branches: [main, "ci/**", "test/**"]
+  push:
+    branches: [main, "ci/**", "test/**"]
 
-    pull_request:
-        branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
-    contents: read
-    pull-requests: read
+  contents: read
+  pull-requests: read
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-    cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
-    
-    backend:
-        name: Backend Tests
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
 
-        defaults:
-            run:
-                working-directory: server
-        
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: v25.2.1
-                cache: npm
-                cache-dependency-path: server/package-lock.json
-            
-            - name: Install dependencies
-              run: npm ci
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
 
-                
+      - name: Install dependencies
+        run: npm ci
 
-            - name: Run tests
-              run: npm run test:run
-              env:
-                DATABASE_TEST: ${{ secrets.DATABASE_TEST }}
-                DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-                JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
-                JWT_ACCESS_EXPIRES_IN: ${{ secrets.JWT_ACCESS_EXPIRES_IN }}
+      - name: Run tests
+        run: npm run test:run
+        env:
+          DATABASE_TEST: ${{ secrets.DATABASE_TEST }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          JWT_ACCESS_EXPIRES_IN: ${{ secrets.JWT_ACCESS_EXPIRES_IN }}
 
-                JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
-                JWT_REFRESH_EXPIRES_IN: ${{ secrets.JWT_REFRESH_EXPIRES_IN }}
-    
-    frontend:
-        name: Frontend checks
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          JWT_REFRESH_EXPIRES_IN: ${{ secrets.JWT_REFRESH_EXPIRES_IN }}
 
-        
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
 
-        defaults:
-            run:
-                working-directory: client
-        
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
-            
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: 25.2.1
-                cache: npm
-                cache-dependency-path: client/package-lock.json
+    defaults:
+      run:
+        working-directory: client
 
-            - name: Install dependencies
-              run: npm ci
-            
-            - name: Run ESLint
-              run: npm run lint
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Build frontend
-              run: npm run build
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+  docker:
+    name: Docker build & validation
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose files
+        run: |
+          touch server/.env
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml config -q
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          target: production
+          push: false
+          load: true
+          tags: traveture-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          push: false
+          load: true
+          tags: traveture-frontend:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
