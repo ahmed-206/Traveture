@@ -1,0 +1,19 @@
+services:
+  backend:
+    build:
+      context: ./server
+      target: production
+    env_file:
+      - ./server/.env
+    volumes:
+      - traveture-user-uploads:/app/public/img/users
+
+  frontend:
+    build:
+      context: ./client
+    ports:
+      - "8080:80"
+
+volumes:
+  traveture-user-uploads:
+    name: traveture-user-uploads

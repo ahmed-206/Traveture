@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import AppError from './utils/appError.js';
 import globalErrorHandler from './middleware/errorHandler.js';
 import { handleStripeWebhook } from './controllers/webhookController.js';
+import mongoose from 'mongoose';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -61,6 +62,34 @@ app.use(
     credentials: true,
   }),
 );
+
+// Health Check
+app.get('/health', async (req, res) => {
+  try {
+    // Check MongoDB connection state
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        status: 'error',
+        database: 'disconnected',
+      });
+    }
+
+    // Check if MongoDB is responding
+    await mongoose.connection.db.admin().ping();
+
+    return res.status(200).json({
+      status: 'ok',
+      database: 'connected',
+    });
+
+  } catch (error) {
+    return res.status(503).json({
+      status: 'error',
+      database: 'unavailable',
+    });
+  }
+});
+
 
 app.post(
   '/api/v1/stripe/webhook',
