@@ -66,6 +66,8 @@ Backend tests use Vitest and Supertest and cover:
 - Bookings (API behaviour and validation)
 - Favourites
 
+In CI the tests run against a local MongoDB replica set, so no database secrets are needed.
+
 ```bash
 cd server
 npm run test:run
@@ -77,9 +79,9 @@ npm run test:run
 
 The pipeline runs on pushes to `main`, `ci/**` and `test/**`, and on pull requests to `main`.
 
-- **Backend:** install dependencies, run Vitest + Supertest tests
+- **Backend:** install dependencies, run Vitest + Supertest tests against a MongoDB replica set container (the booking and webhook flows use transactions)
 - **Frontend:** ESLint and production build (TypeScript + Vite)
-- **Docker:** validate the Compose files and build the production images (runs only after backend and frontend pass)
+- **Docker:** validate the Compose files, build the production images, and run a smoke test that starts the full stack (MongoDB, backend, Nginx) and checks that the frontend and the API respond
 
 ### Deployment (Vercel)
 
@@ -136,13 +138,14 @@ stripe listen --forward-to localhost:3000/api/v1/stripe/webhook
 
 ## Run with Docker
 
-Docker is used for local development, for trying a production-like build locally, and for build validation in CI.
+Docker is used for local development, for trying a production-like build locally, and in CI to build the images and smoke-test the full stack.
 
-| File                      | Purpose                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `docker-compose.yml`      | Shared service definitions (backend, frontend)                 |
-| `docker-compose.dev.yml`  | Local MongoDB, hot reload, exposed ports                       |
-| `docker-compose.prod.yml` | Production build targets; the backend is reached only via Nginx |
+| File                       | Purpose                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `docker-compose.yml`       | Shared service definitions (backend, frontend)                                      |
+| `docker-compose.dev.yml`   | Local MongoDB, hot reload, exposed ports                                            |
+| `docker-compose.prod.yml`  | Production build targets; the backend is reached only via Nginx                     |
+| `docker-compose.smoke.yml` | CI only: adds a MongoDB replica set and test environment values for the smoke test  |
 
 Always run the base file together with one of the others.
 
